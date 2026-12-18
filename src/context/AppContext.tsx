@@ -12,7 +12,7 @@ import {
 import { DEMO_USER, getInitialState } from '../data/mockData';
 import { generateReferenceNumber, getInitials } from '../utils/format';
 
-const STORAGE_KEY = 'project_common_state_v1';
+const STORAGE_KEY = 'thanku_state_v2';
 
 interface CreateRequestInput {
   type: 'individual' | 'group';
@@ -161,7 +161,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       isAnonymous,
       amount,
       referenceNumber: generateReferenceNumber(),
-      date: new Date().toISOString().slice(0, 10),
+      date: new Date().toISOString(),
       status: 'Completed',
       gratitudeSent: false,
     };

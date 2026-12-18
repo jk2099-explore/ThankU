@@ -1,6 +1,7 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
+  ArrowRight,
   ArrowUpRight,
   Compass,
   Heart,
@@ -16,6 +17,7 @@ import { DisclosureBanner } from '../components/DisclosureBanner';
 
 export const HomePage: React.FC = () => {
   const { state, totalGiven, totalReceived, myRequests } = useApp();
+  const navigate = useNavigate();
 
   const featuredRequests = state.requests.filter((r) => r.featured).slice(0, 3);
   const recentRequests = [...state.requests]
@@ -55,7 +57,11 @@ export const HomePage: React.FC = () => {
 
       {/* Two Prominent Financial Summary Cards */}
       <section className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <button
+          type="button"
+          onClick={() => navigate('/activity?tab=contributions')}
+          className="group cursor-pointer rounded-2xl border border-slate-200 bg-white p-6 text-left transition-all hover:border-slate-300 hover:bg-slate-50/70 active:scale-[0.99]"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Total Given
@@ -67,15 +73,25 @@ export const HomePage: React.FC = () => {
           <div className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
             {formatINR(totalGiven)}
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            {state.contributionsMade.length}{' '}
-            {state.contributionsMade.length === 1
-              ? 'voluntary contribution made'
-              : 'voluntary contributions made'}
-          </p>
-        </div>
+          <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+            <span>
+              {state.contributionsMade.length}{' '}
+              {state.contributionsMade.length === 1
+                ? 'voluntary contribution made'
+                : 'voluntary contributions made'}
+            </span>
+            <span className="inline-flex items-center gap-1 font-medium text-slate-700 group-hover:text-slate-900">
+              View details
+              <ArrowRight className="h-3.5 w-3.5" />
+            </span>
+          </div>
+        </button>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+        <button
+          type="button"
+          onClick={() => navigate('/activity?tab=received')}
+          className="group cursor-pointer rounded-2xl border border-slate-200 bg-white p-6 text-left transition-all hover:border-slate-300 hover:bg-slate-50/70 active:scale-[0.99]"
+        >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Total Received
@@ -87,11 +103,17 @@ export const HomePage: React.FC = () => {
           <div className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
             {formatINR(totalReceived)}
           </div>
-          <p className="mt-1 text-xs text-slate-500">
-            Across {myRequests.length}{' '}
-            {myRequests.length === 1 ? 'request created' : 'requests created'}
-          </p>
-        </div>
+          <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
+            <span>
+              Across {myRequests.length}{' '}
+              {myRequests.length === 1 ? 'request created' : 'requests created'}
+            </span>
+            <span className="inline-flex items-center gap-1 font-medium text-slate-700 group-hover:text-slate-900">
+              View details
+              <ArrowRight className="h-3.5 w-3.5" />
+            </span>
+          </div>
+        </button>
       </section>
 
       {/* Two Smaller Gratitude Indicators */}

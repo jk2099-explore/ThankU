@@ -214,7 +214,7 @@ export const AuthPage: React.FC = () => {
                 onClick={handleDemoLogin}
                 className="w-full rounded-xl border border-slate-300 bg-white py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
               >
-                Instant Demo Login (Aarav Nair)
+                Instant Demo Login (Jampana Karthik)
               </button>
             </form>
           ) : (

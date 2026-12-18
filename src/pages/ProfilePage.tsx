@@ -16,22 +16,16 @@ export const ProfilePage: React.FC = () => {
   const user = state.currentUser;
 
   const [editing, setEditing] = useState(false);
-  const [displayName, setDisplayName] = useState(user.displayName);
-  const [fullName, setFullName] = useState(user.fullName);
-  const [city, setCity] = useState(user.city);
   const [bio, setBio] = useState(user.bio);
   const [savedNotice, setSavedNotice] = useState('');
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     updateProfile({
-      displayName: displayName.trim() || user.displayName,
-      fullName: fullName.trim() || user.fullName,
-      city: city.trim() || user.city,
-      bio: bio.trim(),
+      bio: bio.trim() || user.bio,
     });
     setEditing(false);
-    setSavedNotice('Profile updated.');
+    setSavedNotice('Biography updated.');
     setTimeout(() => setSavedNotice(''), 2500);
   };
 
@@ -77,7 +71,7 @@ export const ProfilePage: React.FC = () => {
             onClick={() => setEditing((v) => !v)}
             className="self-start rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
-            {editing ? 'Cancel' : 'Edit Profile'}
+            {editing ? 'Cancel' : 'Edit Biography'}
           </button>
         </div>
 
@@ -128,42 +122,10 @@ export const ProfilePage: React.FC = () => {
           onSubmit={handleSaveProfile}
           className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6"
         >
-          <h3 className="text-base font-semibold text-slate-900">Edit Basic Information</h3>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-700">
-                Display Name (Public)
-              </label>
-              <input
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-slate-900 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-700">
-                Full Name (Private Account Info)
-              </label>
-              <input
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-slate-900 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-700">
-                City
-              </label>
-              <input
-                type="text"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-slate-900 focus:outline-none"
-              />
-            </div>
-          </div>
+          <h3 className="text-base font-semibold text-slate-900">Edit Biography</h3>
+          <p className="text-xs text-slate-500">
+            Account identity ({user.displayName}, {user.city}) is fixed for this prototype.
+          </p>
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-700">
               Biography
@@ -179,7 +141,7 @@ export const ProfilePage: React.FC = () => {
             type="submit"
             className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
           >
-            Save Changes
+            Save Biography
           </button>
         </form>
       )}

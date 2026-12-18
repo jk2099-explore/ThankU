@@ -1,32 +1,51 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
+  CheckCircle2,
   HeartHandshake,
   ShieldCheck,
   Sparkles,
   Users,
-  Edit3,
-  Check,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { DisclosureBanner } from '../components/DisclosureBanner';
 
+const HOW_IT_WORKS = [
+  {
+    step: '1',
+    title: 'Create a request',
+    desc: 'Publish an individual or group support request with a clear purpose and optional story.',
+  },
+  {
+    step: '2',
+    title: 'Explore community needs',
+    desc: 'Browse requests by category, amount, or progress—with no judgement on necessity or aspiration.',
+  },
+  {
+    step: '3',
+    title: 'Contribute voluntarily',
+    desc: 'Support any request from ₹1 upward, publicly or anonymously, with zero repayment obligations.',
+  },
+  {
+    step: '4',
+    title: 'Track & share gratitude',
+    desc: 'Monitor live funding progress, view activity records, and send optional gratitude acknowledgements.',
+  },
+];
+
+const PRINCIPLES = [
+  'No loans & no interest',
+  'No repayment obligations',
+  'No financial returns',
+  'Voluntary participation (from ₹1)',
+  'Public or anonymous privacy',
+  'No judgement on need or aspiration',
+];
+
 export const LandingPage: React.FC = () => {
-  const { state, loginDemo, updateAssignmentMeta } = useApp();
+  const { loginDemo } = useApp();
   const navigate = useNavigate();
-
-  const [editingMeta, setEditingMeta] = useState(false);
-  const [studentName, setStudentName] = useState(state.assignmentMeta.studentName);
-  const [courseName, setCourseName] = useState(state.assignmentMeta.courseName);
-
-  const handleSaveMeta = () => {
-    updateAssignmentMeta({
-      studentName: studentName.trim() || '[STUDENT NAME]',
-      courseName: courseName.trim() || '[COURSE NAME]',
-    });
-    setEditingMeta(false);
-  };
 
   const handleDemoStart = () => {
     loginDemo();
@@ -67,9 +86,9 @@ export const LandingPage: React.FC = () => {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-10 px-4 py-10 sm:px-6 lg:py-14">
-        {/* Hero */}
-        <section className="grid gap-8 lg:grid-cols-12 lg:items-center">
+      <main className="mx-auto max-w-6xl space-y-10 px-4 py-10 sm:px-6 lg:py-12">
+        {/* Hero & Fixed Assignment Panel */}
+        <section className="grid gap-8 lg:grid-cols-12 lg:items-start">
           <div className="space-y-6 lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700">
               <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
@@ -81,7 +100,7 @@ export const LandingPage: React.FC = () => {
                 Give freely. Live fully.
               </h1>
               <p className="max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-                Financial support without debt. A platform where people help people pursue what matters to them.
+                ThankU connects people seeking financial support with people willing to contribute voluntarily—without debt, interest, or repayment obligations.
               </p>
             </div>
 
@@ -92,7 +111,7 @@ export const LandingPage: React.FC = () => {
                   Ask for support without judgement
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
-                  Necessities, aspirations, or personal milestones — with optional anonymity.
+                  Necessities, opportunities, or aspirations—with optional anonymity.
                 </p>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -138,57 +157,32 @@ export const LandingPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Assignment Introduction Panel */}
+          {/* Fixed Assignment Introduction Panel */}
           <div className="space-y-4 lg:col-span-5">
             <div className="rounded-2xl border border-slate-200 bg-white p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                    MBA Fintech Prototype
-                  </div>
-                  <h2 className="mt-0.5 text-lg font-semibold text-slate-900">
-                    Assignment Introduction
-                  </h2>
+              <div className="mb-4">
+                <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                  MBA Fintech Prototype
                 </div>
-                {!editingMeta ? (
-                  <button
-                    onClick={() => setEditingMeta(true)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
-                  >
-                    <Edit3 className="h-3.5 w-3.5" />
-                    Edit
-                  </button>
-                ) : (
-                  <button
-                    onClick={handleSaveMeta}
-                    className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
-                  >
-                    <Check className="h-3.5 w-3.5" />
-                    Save
-                  </button>
-                )}
+                <h2 className="mt-0.5 text-lg font-semibold text-slate-900">
+                  Assignment Introduction
+                </h2>
               </div>
 
               <div className="space-y-3 text-sm">
-                <div className="flex flex-col gap-1 border-b border-slate-100 pb-2.5 sm:flex-row sm:justify-between">
+                <div className="flex flex-col gap-0.5 border-b border-slate-100 pb-2.5 sm:flex-row sm:justify-between">
                   <span className="text-slate-500">Student Name:</span>
-                  {editingMeta ? (
-                    <input
-                      type="text"
-                      value={studentName}
-                      onChange={(e) => setStudentName(e.target.value)}
-                      className="rounded-lg border border-slate-300 px-2.5 py-1 text-right text-sm font-medium text-slate-900 focus:border-slate-900 focus:outline-none"
-                    />
-                  ) : (
-                    <span className="font-semibold text-slate-900">
-                      {state.assignmentMeta.studentName}
-                    </span>
-                  )}
+                  <span className="font-semibold text-slate-900">Jampana Karthik</span>
                 </div>
 
                 <div className="flex justify-between border-b border-slate-100 pb-2.5">
                   <span className="text-slate-500">Programme:</span>
                   <span className="font-semibold text-slate-900">PGPM</span>
+                </div>
+
+                <div className="flex justify-between border-b border-slate-100 pb-2.5">
+                  <span className="text-slate-500">Student ID:</span>
+                  <span className="font-mono font-semibold text-slate-900">FT273024</span>
                 </div>
 
                 <div className="flex flex-col gap-0.5 border-b border-slate-100 pb-2.5 sm:flex-row sm:justify-between">
@@ -198,22 +192,6 @@ export const LandingPage: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="flex flex-col gap-1 border-b border-slate-100 pb-2.5 sm:flex-row sm:justify-between">
-                  <span className="text-slate-500">Course:</span>
-                  {editingMeta ? (
-                    <input
-                      type="text"
-                      value={courseName}
-                      onChange={(e) => setCourseName(e.target.value)}
-                      className="rounded-lg border border-slate-300 px-2.5 py-1 text-right text-sm font-medium text-slate-900 focus:border-slate-900 focus:outline-none"
-                    />
-                  ) : (
-                    <span className="font-semibold text-slate-900">
-                      {state.assignmentMeta.courseName}
-                    </span>
-                  )}
-                </div>
-
                 <div className="flex justify-between">
                   <span className="text-slate-500">Project:</span>
                   <span className="font-bold text-slate-900">ThankU</span>
@@ -221,14 +199,74 @@ export const LandingPage: React.FC = () => {
               </div>
             </div>
 
+            {/* Key Principles */}
             <div className="rounded-2xl border border-slate-200 bg-white p-6">
               <h3 className="text-sm font-semibold text-slate-900">
-                Alternative Finance & Social Fintech Concept
+                Core Platform Principles
               </h3>
-              <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                ThankU explores a non-debt, community-powered financial support model. Instead of credit underwriting or fixed obligations, participants exchange voluntary support with dignity, privacy controls, and optional expressions of gratitude.
-              </p>
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {PRINCIPLES.map((item) => (
+                  <div key={item} className="flex items-center gap-2 text-xs text-slate-700">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <span>{item}</span>
+                  </div>
+                ))}
+              </div>
             </div>
+          </div>
+        </section>
+
+        {/* Business Problem & Proposed Solution */}
+        <section className="grid gap-4 md:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              The Business Problem
+            </div>
+            <h2 className="mt-1 text-lg font-semibold text-slate-900">
+              Why conventional finance leaves gaps
+            </h2>
+            <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+              People often need financial support to meet essential needs, pursue opportunities or fulfil personal aspirations. However, conventional financial systems are primarily structured around creditworthiness, repayment capacity and financial returns. This can leave certain needs and aspirations unsupported.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+              The ThankU Solution
+            </div>
+            <h2 className="mt-1 text-lg font-semibold text-slate-900">
+              Community-powered voluntary support
+            </h2>
+            <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+              ThankU is an alternative social fintech platform where anyone can create an individual or group support request, and anyone can contribute voluntarily from ₹1 upward. Participants can be both requesters and contributors, with full privacy controls and zero repayment obligations.
+            </p>
+          </div>
+        </section>
+
+        {/* How It Works */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="mb-5">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Platform Framework
+            </div>
+            <h2 className="mt-1 text-lg font-semibold text-slate-900">
+              How ThankU Works
+            </h2>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {HOW_IT_WORKS.map((item) => (
+              <div
+                key={item.step}
+                className="rounded-xl border border-slate-100 bg-slate-50 p-4"
+              >
+                <div className="mb-2 flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-xs font-bold text-white">
+                  {item.step}
+                </div>
+                <h3 className="text-sm font-semibold text-slate-900">{item.title}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">{item.desc}</p>
+              </div>
+            ))}
           </div>
         </section>
 

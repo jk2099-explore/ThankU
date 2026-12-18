@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Contribution } from '../types';
-import { formatDate, formatINR, getProgressPercent } from '../utils/format';
+import { formatDate, formatDateTime, formatINR, getProgressPercent } from '../utils/format';
 
 type ActivityTab = 'contributions' | 'received' | 'requests';
 
@@ -22,10 +22,32 @@ const GRATITUDE_OPTIONS = [
 
 export const ActivityPage: React.FC = () => {
   const { state, myRequests, sendGratitude } = useApp();
-  const [tab, setTab] = useState<ActivityTab>('contributions');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const paramTab = searchParams.get('tab');
+  const resolvedTab: ActivityTab =
+    paramTab === 'received' || paramTab === 'requests' || paramTab === 'contributions'
+      ? paramTab
+      : 'contributions';
+
+  const [tab, setTab] = useState<ActivityTab>(resolvedTab);
   const [selectedTx, setSelectedTx] = useState<Contribution | null>(null);
   const [gratitudeTarget, setGratitudeTarget] = useState<Contribution | null>(null);
   const [gratitudeMessage, setGratitudeMessage] = useState(GRATITUDE_OPTIONS[0]);
+
+  useEffect(() => {
+    setTab(resolvedTab);
+  }, [resolvedTab]);
+
+  const handleTabChange = (nextTab: ActivityTab) => {
+    setTab(nextTab);
+    setSearchParams({ tab: nextTab });
+  };
+
+  const getRequesterLabel = (requestId: string): string => {
+    const req = state.requests.find((r) => r.id === requestId);
+    if (!req) return 'Community requester';
+    return req.isAnonymous ? 'Anonymous requester' : req.requesterName;
+  };
 
   const handleSendGratitude = () => {
     if (!gratitudeTarget) return;
@@ -45,7 +67,7 @@ export const ActivityPage: React.FC = () => {
       {/* Tabs */}
       <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-white p-1.5">
         <button
-          onClick={() => setTab('contributions')}
+          onClick={() => handleTabChange('contributions')}
           className={`rounded-xl py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
             tab === 'contributions'
               ? 'bg-slate-900 text-white'
@@ -55,7 +77,7 @@ export const ActivityPage: React.FC = () => {
           Contributions Made ({state.contributionsMade.length})
         </button>
         <button
-          onClick={() => setTab('received')}
+          onClick={() => handleTabChange('received')}
           className={`rounded-xl py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
             tab === 'received'
               ? 'bg-slate-900 text-white'
@@ -65,7 +87,7 @@ export const ActivityPage: React.FC = () => {
           Support Received ({state.supportReceived.length})
         </button>
         <button
-          onClick={() => setTab('requests')}
+          onClick={() => handleTabChange('requests')}
           className={`rounded-xl py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
             tab === 'requests'
               ? 'bg-slate-900 text-white'
@@ -96,9 +118,16 @@ export const ActivityPage: React.FC = () => {
                       {c.requestTitle}
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                      <span>
+                        To:{' '}
+                        <strong className="text-slate-700">
+                          {getRequesterLabel(c.requestId)}
+                        </strong>
+                      </span>
+                      <span>·</span>
                       <span className="font-mono">{c.referenceNumber}</span>
                       <span>·</span>
-                      <span>{formatDate(c.date)}</span>
+                      <span>{formatDateTime(c.date)}</span>
                       <span>·</span>
                       <span className="inline-flex items-center gap-1">
                         {c.isAnonymous ? (
@@ -158,7 +187,7 @@ export const ActivityPage: React.FC = () => {
                       <span>·</span>
                       <span className="font-mono">{c.referenceNumber}</span>
                       <span>·</span>
-                      <span>{formatDate(c.date)}</span>
+                      <span>{formatDateTime(c.date)}</span>
                     </div>
                   </button>
 
@@ -276,9 +305,9 @@ export const ActivityPage: React.FC = () => {
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Date</span>
+                <span className="text-slate-500">Date & Time</span>
                 <span className="font-medium text-slate-900">
-                  {formatDate(selectedTx.date)}
+                  {formatDateTime(selectedTx.date)}
                 </span>
               </div>
               <div className="flex justify-between">

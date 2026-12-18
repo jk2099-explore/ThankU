@@ -16,6 +16,23 @@ export function formatDate(isoDate: string): string {
   });
 }
 
+export function formatDateTime(isoDate: string): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return isoDate;
+  const datePart = date.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  const hasTime = isoDate.includes('T');
+  if (!hasTime) return datePart;
+  const timePart = date.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${datePart}, ${timePart}`;
+}
+
 export function getProgressPercent(received: number, required: number): number {
   if (required <= 0) return 0;
   return Math.min(100, Math.round((received / required) * 100));
