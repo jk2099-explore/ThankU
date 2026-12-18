@@ -143,6 +143,13 @@ export const LandingPage: React.FC = () => {
                 <ArrowRight className="h-4 w-4" />
               </button>
               <Link
+                to="/vision"
+                className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-400 px-5 py-3 text-sm font-semibold text-slate-950 shadow-sm transition-colors hover:bg-amber-300"
+              >
+                <Sparkles className="h-4 w-4" />
+                Why We Believe in This
+              </Link>
+              <Link
                 to="/auth?mode=login"
                 className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50"
               >
