@@ -36,8 +36,6 @@ export interface UserProfile {
   memberSince: string;
   defaultAnonymity: 'public' | 'anonymous';
   showCityPublicly: boolean;
-  gratitudeShared: number;
-  gratitudeReceived: number;
 }
 
 export interface PublicProfile {
@@ -47,9 +45,21 @@ export interface PublicProfile {
   city?: string;
   bio: string;
   memberSince: string;
-  gratitudeShared: number;
+  gratitudeShown: number;
   gratitudeReceived: number;
   previousRequestsCount: number;
+}
+
+export interface TimelineEvent {
+  id: string;
+  type: 'request_created' | 'contribution_made';
+  date: string;
+  requestId: string;
+  requestTitle: string;
+  category?: Category;
+  recipientName?: string;
+  amount: number;
+  isAnonymous: boolean;
 }
 
 export interface Contribution {
@@ -97,8 +107,6 @@ export interface SupportRequest {
   requesterName: string;
   requesterInitials: string;
   requesterCity: string;
-  requesterGratitudeShared: number;
-  requesterGratitudeReceived: number;
   requesterPreviousRequests: number;
   groupInfo?: GroupInfo;
   contributors: Contribution[];

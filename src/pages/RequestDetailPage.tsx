@@ -8,10 +8,8 @@ import {
   Heart,
   MapPin,
   Users,
-  X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { PublicProfile } from '../types';
 import { formatDate, formatINR, getProgressPercent } from '../utils/format';
 import { ContributeModal } from '../components/ContributeModal';
 import { ReportModal } from '../components/ReportModal';
@@ -19,12 +17,11 @@ import { DisclosureBanner } from '../components/DisclosureBanner';
 
 export const RequestDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { state, getPublicProfile, sendGratitude } = useApp();
+  const { state, getUserMetrics, sendGratitude } = useApp();
 
   const request = state.requests.find((r) => r.id === id);
   const [showContribute, setShowContribute] = useState(false);
   const [showReport, setShowReport] = useState(false);
-  const [publicProfileModal, setPublicProfileModal] = useState<PublicProfile | null>(null);
 
   if (!request) {
     return (
@@ -43,12 +40,9 @@ export const RequestDetailPage: React.FC = () => {
   const progress = getProgressPercent(request.amountReceived, request.amountRequired);
   const remaining = Math.max(0, request.amountRequired - request.amountReceived);
   const isOwner = request.requesterId === state.currentUser.id;
-
-  const handleOpenRequesterProfile = () => {
-    if (request.isAnonymous) return;
-    const profile = getPublicProfile(request.requesterId);
-    if (profile) setPublicProfileModal(profile);
-  };
+  const requesterMetrics = !request.isAnonymous
+    ? getUserMetrics(request.requesterId, false)
+    : null;
 
   return (
     <div className="space-y-6">
@@ -200,9 +194,18 @@ export const RequestDetailPage: React.FC = () => {
                         )}
                       </div>
                       <div>
-                        <div className="text-sm font-medium text-slate-900">
-                          {c.isAnonymous ? 'Anonymous contributor' : c.contributorName}
-                        </div>
+                        {c.isAnonymous ? (
+                          <div className="text-sm font-medium text-slate-900">
+                            Anonymous contributor
+                          </div>
+                        ) : (
+                          <Link
+                            to={`/users/${c.contributorId}`}
+                            className="text-sm font-medium text-slate-900 hover:underline"
+                          >
+                            {c.contributorName}
+                          </Link>
+                        )}
                         <div className="text-xs text-slate-500">{formatDate(c.date)}</div>
                       </div>
                     </div>
@@ -324,33 +327,29 @@ export const RequestDetailPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center text-xs">
-                  <div>
-                    <div className="font-bold text-slate-900">
-                      {request.requesterGratitudeShared}
+                {requesterMetrics && (
+                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-3 text-center text-xs">
+                    <div>
+                      <div className="font-bold text-slate-900">
+                        {formatINR(requesterMetrics.gratitudeShown)}
+                      </div>
+                      <div className="text-[11px] text-slate-500">Gratitude Shown</div>
                     </div>
-                    <div className="text-[11px] text-slate-500">Gratitude shared</div>
-                  </div>
-                  <div>
-                    <div className="font-bold text-slate-900">
-                      {request.requesterGratitudeReceived}
+                    <div>
+                      <div className="font-bold text-slate-900">
+                        {formatINR(requesterMetrics.gratitudeReceived)}
+                      </div>
+                      <div className="text-[11px] text-slate-500">Gratitude Received</div>
                     </div>
-                    <div className="text-[11px] text-slate-500">Gratitude received</div>
                   </div>
-                  <div>
-                    <div className="font-bold text-slate-900">
-                      {request.requesterPreviousRequests}
-                    </div>
-                    <div className="text-[11px] text-slate-500">Prev. requests</div>
-                  </div>
-                </div>
+                )}
 
-                <button
-                  onClick={handleOpenRequesterProfile}
-                  className="w-full rounded-xl border border-slate-200 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                <Link
+                  to={`/users/${request.requesterId}`}
+                  className="block w-full rounded-xl border border-slate-200 py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   View Public Profile
-                </button>
+                </Link>
               </div>
             )}
           </div>
@@ -372,56 +371,6 @@ export const RequestDetailPage: React.FC = () => {
           requestTitle={request.title}
           onClose={() => setShowReport(false)}
         />
-      )}
-
-      {/* Public Profile Modal */}
-      {publicProfileModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-            <div className="mb-4 flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-900 text-sm font-bold text-white">
-                  {publicProfileModal.initials}
-                </div>
-                <div>
-                  <h3 className="text-base font-semibold text-slate-900">
-                    {publicProfileModal.displayName}
-                  </h3>
-                  {publicProfileModal.city && (
-                    <p className="text-xs text-slate-500">{publicProfileModal.city}</p>
-                  )}
-                </div>
-              </div>
-              <button
-                onClick={() => setPublicProfileModal(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <p className="text-sm text-slate-600">{publicProfileModal.bio}</p>
-            <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center text-xs">
-              <div>
-                <div className="font-bold text-slate-900">
-                  {publicProfileModal.gratitudeShared}
-                </div>
-                <div className="text-[11px] text-slate-500">Gratitude shared</div>
-              </div>
-              <div>
-                <div className="font-bold text-slate-900">
-                  {publicProfileModal.gratitudeReceived}
-                </div>
-                <div className="text-[11px] text-slate-500">Gratitude received</div>
-              </div>
-              <div>
-                <div className="font-bold text-slate-900">
-                  {publicProfileModal.previousRequestsCount}
-                </div>
-                <div className="text-[11px] text-slate-500">Public requests</div>
-              </div>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );

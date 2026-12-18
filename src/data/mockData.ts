@@ -11,8 +11,6 @@ export const DEMO_USER: UserProfile = {
   memberSince: '2026-08-15',
   defaultAnonymity: 'public',
   showCityPublicly: true,
-  gratitudeShared: 4,
-  gratitudeReceived: 6,
 };
 
 export const INITIAL_REQUESTS: SupportRequest[] = [
@@ -36,8 +34,6 @@ export const INITIAL_REQUESTS: SupportRequest[] = [
     requesterName: 'Meera Krishnan',
     requesterInitials: 'MK',
     requesterCity: 'Bengaluru',
-    requesterGratitudeShared: 5,
-    requesterGratitudeReceived: 9,
     requesterPreviousRequests: 1,
     contributors: [
       {
@@ -88,8 +84,6 @@ export const INITIAL_REQUESTS: SupportRequest[] = [
     requesterName: 'Priya Deshmukh',
     requesterInitials: 'PD',
     requesterCity: 'Pune',
-    requesterGratitudeShared: 3,
-    requesterGratitudeReceived: 4,
     requesterPreviousRequests: 0,
     contributors: [
       {
@@ -124,8 +118,6 @@ export const INITIAL_REQUESTS: SupportRequest[] = [
     requesterName: 'Siddharth Rao',
     requesterInitials: 'SR',
     requesterCity: 'Mumbai',
-    requesterGratitudeShared: 2,
-    requesterGratitudeReceived: 1,
     requesterPreviousRequests: 0,
     contributors: [],
   },
@@ -149,8 +141,6 @@ export const INITIAL_REQUESTS: SupportRequest[] = [
     requesterName: 'Kabir Sharma',
     requesterInitials: 'KS',
     requesterCity: 'Hyderabad',
-    requesterGratitudeShared: 7,
-    requesterGratitudeReceived: 5,
     requesterPreviousRequests: 2,
     contributors: [
       {
@@ -187,8 +177,6 @@ export const INITIAL_REQUESTS: SupportRequest[] = [
     requesterName: 'Divya Menon',
     requesterInitials: 'DM',
     requesterCity: 'Kochi',
-    requesterGratitudeShared: 4,
-    requesterGratitudeReceived: 8,
     requesterPreviousRequests: 1,
     contributors: [],
   },
@@ -211,8 +199,6 @@ export const INITIAL_REQUESTS: SupportRequest[] = [
     requesterName: 'Vikram Patel',
     requesterInitials: 'VP',
     requesterCity: 'Chennai',
-    requesterGratitudeShared: 6,
-    requesterGratitudeReceived: 11,
     requesterPreviousRequests: 2,
     contributors: [],
   },
@@ -233,8 +219,6 @@ export const INITIAL_REQUESTS: SupportRequest[] = [
     requesterName: 'Ananya Iyer',
     requesterInitials: 'AI',
     requesterCity: 'Chennai',
-    requesterGratitudeShared: 8,
-    requesterGratitudeReceived: 6,
     requesterPreviousRequests: 1,
     contributors: [],
   },
@@ -255,8 +239,6 @@ export const INITIAL_REQUESTS: SupportRequest[] = [
     requesterName: 'Rohan Kulkarni',
     requesterInitials: 'RK',
     requesterCity: 'Shillong',
-    requesterGratitudeShared: 2,
-    requesterGratitudeReceived: 3,
     requesterPreviousRequests: 0,
     contributors: [],
   },
@@ -277,8 +259,6 @@ export const INITIAL_REQUESTS: SupportRequest[] = [
     requesterName: 'Jampana Karthik',
     requesterInitials: 'JK',
     requesterCity: 'Chennai',
-    requesterGratitudeShared: 4,
-    requesterGratitudeReceived: 6,
     requesterPreviousRequests: 1,
     contributors: [
       {
@@ -329,8 +309,6 @@ export const INITIAL_REQUESTS: SupportRequest[] = [
     requesterName: 'Neha Verma',
     requesterInitials: 'NV',
     requesterCity: 'Jaipur',
-    requesterGratitudeShared: 3,
-    requesterGratitudeReceived: 5,
     requesterPreviousRequests: 0,
     contributors: [],
   },
@@ -351,8 +329,6 @@ export const INITIAL_REQUESTS: SupportRequest[] = [
     requesterName: 'Kabir Sharma',
     requesterInitials: 'KS',
     requesterCity: 'Dehradun',
-    requesterGratitudeShared: 7,
-    requesterGratitudeReceived: 5,
     requesterPreviousRequests: 2,
     contributors: [],
   },
@@ -376,8 +352,6 @@ export const INITIAL_REQUESTS: SupportRequest[] = [
     requesterName: 'Vikram Patel',
     requesterInitials: 'VP',
     requesterCity: 'Chennai',
-    requesterGratitudeShared: 6,
-    requesterGratitudeReceived: 11,
     requesterPreviousRequests: 2,
     groupInfo: {
       groupName: 'Adyar Open Learning Collective',

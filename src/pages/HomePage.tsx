@@ -4,9 +4,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Compass,
-  Heart,
   PlusCircle,
-  Sparkles,
   TrendingUp,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -114,29 +112,6 @@ export const HomePage: React.FC = () => {
             </span>
           </div>
         </button>
-      </section>
-
-      {/* Two Smaller Gratitude Indicators */}
-      <section className="grid gap-3 sm:grid-cols-2">
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <Heart className="h-4 w-4 text-emerald-600" />
-            <span className="text-sm font-medium text-slate-700">Gratitude shared</span>
-          </div>
-          <span className="text-sm font-bold text-slate-900">
-            {state.currentUser.gratitudeShared} acknowledgements
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="h-4 w-4 text-slate-600" />
-            <span className="text-sm font-medium text-slate-700">Gratitude received</span>
-          </div>
-          <span className="text-sm font-bold text-slate-900">
-            {state.currentUser.gratitudeReceived} acknowledgements
-          </span>
-        </div>
       </section>
 
       {/* Browse by Category */}

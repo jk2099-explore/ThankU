@@ -7,12 +7,13 @@ import {
   GroupInfo,
   PublicProfile,
   SupportRequest,
+  TimelineEvent,
   UserProfile,
 } from '../types';
 import { DEMO_USER, getInitialState } from '../data/mockData';
 import { generateReferenceNumber, getInitials } from '../utils/format';
 
-const STORAGE_KEY = 'thanku_state_v2';
+const STORAGE_KEY = 'thanku_state_v3';
 
 interface CreateRequestInput {
   type: 'individual' | 'group';
@@ -53,6 +54,11 @@ interface AppContextValue {
   updateAssignmentMeta: (meta: AssignmentMeta) => void;
   resetDemoData: () => void;
   getPublicProfile: (userId: string) => PublicProfile | null;
+  getUserMetrics: (
+    userId: string,
+    includePrivate: boolean
+  ) => { gratitudeShown: number; gratitudeReceived: number };
+  getUserTimeline: (userId: string, includePrivate: boolean) => TimelineEvent[];
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -123,8 +129,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       memberSince: new Date().toISOString().slice(0, 10),
       defaultAnonymity: 'public',
       showCityPublicly: true,
-      gratitudeShared: 0,
-      gratitudeReceived: 0,
     };
 
     setState((prev) => ({
@@ -205,7 +209,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       amountRequired: input.amountRequired,
       amountReceived: 0,
       contributorCount: 0,
-      datePublished: new Date().toISOString().slice(0, 10),
+      datePublished: new Date().toISOString(),
       status: 'Active',
       city: input.city.trim() || currentUser.city,
       type: input.type,
@@ -215,8 +219,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       requesterName: currentUser.displayName,
       requesterInitials: currentUser.initials,
       requesterCity: currentUser.city,
-      requesterGratitudeShared: currentUser.gratitudeShared,
-      requesterGratitudeReceived: currentUser.gratitudeReceived,
       requesterPreviousRequests: myRequests.length,
       groupInfo:
         input.type === 'group' && input.groupInfo
@@ -246,10 +248,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       return {
         ...prev,
-        currentUser: {
-          ...prev.currentUser,
-          gratitudeShared: prev.currentUser.gratitudeShared + 1,
-        },
         supportReceived: prev.supportReceived.map((c) =>
           c.id === contributionId
             ? { ...c, gratitudeSent: true, gratitudeMessage: message }
@@ -316,8 +314,106 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setState(fresh);
   };
 
+  const getUserMetrics = (userId: string, includePrivate: boolean) => {
+    if (userId === state.currentUser.id && includePrivate) {
+      return {
+        gratitudeShown: totalGiven,
+        gratitudeReceived: totalReceived,
+      };
+    }
+
+    const seenContribIds = new Set<string>();
+    let gratitudeShown = 0;
+
+    state.requests.forEach((req) => {
+      req.contributors.forEach((c) => {
+        if (c.contributorId === userId && !seenContribIds.has(c.id)) {
+          if (includePrivate || !c.isAnonymous) {
+            seenContribIds.add(c.id);
+            gratitudeShown += c.amount;
+          }
+        }
+      });
+    });
+
+    const gratitudeReceived = state.requests
+      .filter((r) => r.requesterId === userId && (includePrivate || !r.isAnonymous))
+      .reduce((sum, r) => sum + r.amountReceived, 0);
+
+    return { gratitudeShown, gratitudeReceived };
+  };
+
+  const getUserTimeline = (userId: string, includePrivate: boolean): TimelineEvent[] => {
+    const events: TimelineEvent[] = [];
+
+    // Requests created by user
+    state.requests.forEach((req) => {
+      if (req.requesterId === userId && (includePrivate || !req.isAnonymous)) {
+        events.push({
+          id: `tl-req-${req.id}`,
+          type: 'request_created',
+          date: req.datePublished,
+          requestId: req.id,
+          requestTitle: req.title,
+          category: req.category,
+          amount: req.amountRequired,
+          isAnonymous: req.isAnonymous,
+        });
+      }
+    });
+
+    // Contributions made by user (deduplicated)
+    const seenContribIds = new Set<string>();
+
+    if (userId === state.currentUser.id && includePrivate) {
+      state.contributionsMade.forEach((c) => {
+        seenContribIds.add(c.id);
+        const req = state.requests.find((r) => r.id === c.requestId);
+        events.push({
+          id: `tl-contrib-${c.id}`,
+          type: 'contribution_made',
+          date: c.date,
+          requestId: c.requestId,
+          requestTitle: c.requestTitle,
+          recipientName: req
+            ? req.isAnonymous
+              ? 'Anonymous requester'
+              : req.requesterName
+            : undefined,
+          amount: c.amount,
+          isAnonymous: c.isAnonymous,
+        });
+      });
+    } else {
+      state.requests.forEach((req) => {
+        req.contributors.forEach((c) => {
+          if (
+            c.contributorId === userId &&
+            !seenContribIds.has(c.id) &&
+            (includePrivate || !c.isAnonymous)
+          ) {
+            seenContribIds.add(c.id);
+            events.push({
+              id: `tl-contrib-${c.id}`,
+              type: 'contribution_made',
+              date: c.date,
+              requestId: req.id,
+              requestTitle: req.title,
+              recipientName: req.isAnonymous ? 'Anonymous requester' : req.requesterName,
+              amount: c.amount,
+              isAnonymous: c.isAnonymous,
+            });
+          }
+        });
+      });
+    }
+
+    return events.sort((a, b) => b.date.localeCompare(a.date));
+  };
+
   const getPublicProfile = (userId: string): PublicProfile | null => {
     if (userId === state.currentUser.id) {
+      const metrics = getUserMetrics(userId, false);
       return {
         id: state.currentUser.id,
         displayName: state.currentUser.displayName,
@@ -325,8 +421,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         city: state.currentUser.showCityPublicly ? state.currentUser.city : undefined,
         bio: state.currentUser.bio,
         memberSince: state.currentUser.memberSince,
-        gratitudeShared: state.currentUser.gratitudeShared,
-        gratitudeReceived: state.currentUser.gratitudeReceived,
+        gratitudeShown: metrics.gratitudeShown,
+        gratitudeReceived: metrics.gratitudeReceived,
         previousRequestsCount: state.requests.filter(
           (r) => r.requesterId === state.currentUser.id && !r.isAnonymous
         ).length,
@@ -336,19 +432,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const publicReq = state.requests.find(
       (r) => r.requesterId === userId && !r.isAnonymous
     );
-    if (!publicReq) return null;
 
-    return {
-      id: publicReq.requesterId,
-      displayName: publicReq.requesterName,
-      initials: publicReq.requesterInitials,
-      city: publicReq.requesterCity,
-      bio: 'Community member on ThankU.',
-      memberSince: '2026-07-01',
-      gratitudeShared: publicReq.requesterGratitudeShared,
-      gratitudeReceived: publicReq.requesterGratitudeReceived,
-      previousRequestsCount: publicReq.requesterPreviousRequests,
-    };
+    if (publicReq) {
+      const metrics = getUserMetrics(userId, false);
+      return {
+        id: publicReq.requesterId,
+        displayName: publicReq.requesterName,
+        initials: publicReq.requesterInitials,
+        city: publicReq.requesterCity,
+        bio: 'Community member on ThankU.',
+        memberSince: '2026-07-01',
+        gratitudeShown: metrics.gratitudeShown,
+        gratitudeReceived: metrics.gratitudeReceived,
+        previousRequestsCount: state.requests.filter(
+          (r) => r.requesterId === userId && !r.isAnonymous
+        ).length,
+      };
+    }
+
+    // Fallback: public contributor who hasn't created a public request
+    for (const req of state.requests) {
+      const publicContrib = req.contributors.find(
+        (c) => c.contributorId === userId && !c.isAnonymous
+      );
+      if (publicContrib) {
+        const metrics = getUserMetrics(userId, false);
+        return {
+          id: publicContrib.contributorId,
+          displayName: publicContrib.contributorName,
+          initials: publicContrib.contributorInitials,
+          bio: 'Community contributor on ThankU.',
+          memberSince: '2026-07-01',
+          gratitudeShown: metrics.gratitudeShown,
+          gratitudeReceived: metrics.gratitudeReceived,
+          previousRequestsCount: 0,
+        };
+      }
+    }
+
+    return null;
   };
 
   return (
@@ -370,6 +492,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateAssignmentMeta,
         resetDemoData,
         getPublicProfile,
+        getUserMetrics,
+        getUserTimeline,
       }}
     >
       {children}

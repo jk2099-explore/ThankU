@@ -1,7 +1,16 @@
 import React, { useState } from 'react';
-import { Check, Lock, RotateCcw, Shield, UserCheck } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Check,
+  Lock,
+  RotateCcw,
+  Shield,
+  TrendingUp,
+  UserCheck,
+} from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDate, formatINR } from '../utils/format';
+import { ProfileActivitySection } from '../components/ProfileActivitySection';
 
 export const ProfilePage: React.FC = () => {
   const {
@@ -11,9 +20,11 @@ export const ProfilePage: React.FC = () => {
     myRequests,
     updateProfile,
     resetDemoData,
+    getUserTimeline,
   } = useApp();
 
   const user = state.currentUser;
+  const timeline = getUserTimeline(user.id, true);
 
   const [editing, setEditing] = useState(false);
   const [bio, setBio] = useState(user.bio);
@@ -41,7 +52,7 @@ export const ProfilePage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Profile</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Manage your public profile, private account details, and privacy defaults.
+            Your participation on ThankU, private account details, and privacy defaults.
           </p>
         </div>
         {savedNotice && (
@@ -74,49 +85,48 @@ export const ProfilePage: React.FC = () => {
             {editing ? 'Cancel' : 'Edit Biography'}
           </button>
         </div>
+      </div>
 
-        {/* Metrics */}
-        <div className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5 sm:grid-cols-3 lg:grid-cols-6">
-          <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-xs text-slate-500">Total given</div>
-            <div className="mt-1 text-sm font-bold text-slate-900">
-              {formatINR(totalGiven)}
-            </div>
+      {/* Monetary Contribution Metrics */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Gratitude Shown
+            </span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+              <ArrowUpRight className="h-4 w-4" />
+            </span>
           </div>
-          <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-xs text-slate-500">Total received</div>
-            <div className="mt-1 text-sm font-bold text-slate-900">
-              {formatINR(totalReceived)}
-            </div>
+          <div className="mt-2.5 text-2xl font-bold text-slate-900">
+            {formatINR(totalGiven)}
           </div>
-          <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-xs text-slate-500">Gratitude shared</div>
-            <div className="mt-1 text-sm font-bold text-slate-900">
-              {user.gratitudeShared}
-            </div>
+          <p className="mt-1 text-xs text-slate-500">
+            Across {state.contributionsMade.length}{' '}
+            {state.contributionsMade.length === 1 ? 'contribution made' : 'contributions made'}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Gratitude Received
+            </span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+              <TrendingUp className="h-4 w-4" />
+            </span>
           </div>
-          <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-xs text-slate-500">Gratitude received</div>
-            <div className="mt-1 text-sm font-bold text-slate-900">
-              {user.gratitudeReceived}
-            </div>
+          <div className="mt-2.5 text-2xl font-bold text-slate-900">
+            {formatINR(totalReceived)}
           </div>
-          <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-xs text-slate-500">Requests</div>
-            <div className="mt-1 text-sm font-bold text-slate-900">
-              {myRequests.length}
-            </div>
-          </div>
-          <div className="rounded-xl bg-slate-50 p-3">
-            <div className="text-xs text-slate-500">Contributions</div>
-            <div className="mt-1 text-sm font-bold text-slate-900">
-              {state.contributionsMade.length}
-            </div>
-          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            Across {myRequests.length}{' '}
+            {myRequests.length === 1 ? 'request created' : 'requests created'}
+          </p>
         </div>
       </div>
 
-      {/* Edit Form */}
+      {/* Edit Biography Form */}
       {editing && (
         <form
           onSubmit={handleSaveProfile}
@@ -145,6 +155,12 @@ export const ProfilePage: React.FC = () => {
           </button>
         </form>
       )}
+
+      {/* GitHub-Style Activity Heatmap & Chronological Timeline */}
+      <ProfileActivitySection
+        timeline={timeline}
+        emptyMessage="No requests or contributions recorded yet."
+      />
 
       {/* Public vs Private Information */}
       <div className="grid gap-4 sm:grid-cols-2">
