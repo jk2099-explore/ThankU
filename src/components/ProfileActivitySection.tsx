@@ -1,6 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Calendar, EyeOff, PlusCircle } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Calendar,
+  CheckCircle2,
+  EyeOff,
+  PlusCircle,
+  RefreshCw,
+} from 'lucide-react';
 import { TimelineEvent } from '../types';
 import { formatDate, formatDateTime, formatINR } from '../utils/format';
 
@@ -233,6 +240,10 @@ export const ProfileActivitySection: React.FC<ProfileActivitySectionProps> = ({
                     .map((ev) =>
                       ev.type === 'request_created'
                         ? `Created request (${formatINR(ev.amount)})`
+                        : ev.type === 'return_recorded'
+                        ? `Recorded return (${formatINR(ev.amount)})`
+                        : ev.type === 'return_acknowledged'
+                        ? `Confirmed return (${formatINR(ev.amount)})`
                         : `Contributed ${formatINR(ev.amount)}`
                     )
                     .join(' · ')}
@@ -280,6 +291,16 @@ export const ProfileActivitySection: React.FC<ProfileActivitySectionProps> = ({
           <div className="space-y-4">
             {timeline.map((event) => {
               const isRequest = event.type === 'request_created';
+              const isReturnRecorded = event.type === 'return_recorded';
+              const isReturnAck = event.type === 'return_acknowledged';
+              const label = isRequest
+                ? 'Created a request'
+                : isReturnRecorded
+                ? 'Recorded a return'
+                : isReturnAck
+                ? 'Confirmed a return'
+                : 'Contributed to a request';
+
               return (
                 <div
                   key={event.id}
@@ -289,11 +310,17 @@ export const ProfileActivitySection: React.FC<ProfileActivitySectionProps> = ({
                     className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                       isRequest
                         ? 'bg-slate-900 text-white'
+                        : isReturnRecorded || isReturnAck
+                        ? 'bg-amber-100 text-amber-800'
                         : 'bg-emerald-100 text-emerald-700'
                     }`}
                   >
                     {isRequest ? (
                       <PlusCircle className="h-4 w-4" />
+                    ) : isReturnRecorded ? (
+                      <RefreshCw className="h-4 w-4" />
+                    ) : isReturnAck ? (
+                      <CheckCircle2 className="h-4 w-4" />
                     ) : (
                       <ArrowUpRight className="h-4 w-4" />
                     )}
@@ -306,10 +333,12 @@ export const ProfileActivitySection: React.FC<ProfileActivitySectionProps> = ({
                           className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                             isRequest
                               ? 'bg-slate-200 text-slate-800'
+                              : isReturnRecorded || isReturnAck
+                              ? 'bg-amber-100 text-amber-900'
                               : 'bg-emerald-100 text-emerald-800'
                           }`}
                         >
-                          {isRequest ? 'Created a request' : 'Contributed to a request'}
+                          {label}
                         </span>
                         {event.isAnonymous && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-medium text-slate-600">
@@ -344,6 +373,9 @@ export const ProfileActivitySection: React.FC<ProfileActivitySectionProps> = ({
                       )}
                       {!isRequest && event.recipientName && (
                         <span>Recipient: {event.recipientName}</span>
+                      )}
+                      {isReturnAck && event.actorName && (
+                        <span>From: {event.actorName}</span>
                       )}
                     </div>
                   </div>

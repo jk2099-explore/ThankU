@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { CATEGORIES, Category } from '../types';
+import { CATEGORIES, Category, SupportPreferenceType } from '../types';
 import { getProgressPercent } from '../utils/format';
 import { RequestCard } from '../components/RequestCard';
 
@@ -46,6 +46,7 @@ export const ExplorePage: React.FC = () => {
   const [customMin, setCustomMin] = useState('');
   const [customMax, setCustomMax] = useState('');
   const [progressFilter, setProgressFilter] = useState<ProgressFilter>('all');
+  const [preferenceFilter, setPreferenceFilter] = useState<'all' | SupportPreferenceType>('all');
   const [sortBy, setSortBy] = useState<SortOption>('recent');
   const [showFilters, setShowFilters] = useState(false);
 
@@ -56,6 +57,7 @@ export const ExplorePage: React.FC = () => {
     setCustomMin('');
     setCustomMax('');
     setProgressFilter('all');
+    setPreferenceFilter('all');
     setSortBy('recent');
     setSearchParams({});
   };
@@ -100,6 +102,10 @@ export const ExplorePage: React.FC = () => {
       if (progressFilter === 'gt_75' && (pct <= 75 || pct >= 100)) return false;
       if (progressFilter === 'fulfilled' && pct < 100) return false;
 
+      if (preferenceFilter !== 'all' && req.returnTerms.preferenceType !== preferenceFilter) {
+        return false;
+      }
+
       return true;
     });
 
@@ -130,6 +136,7 @@ export const ExplorePage: React.FC = () => {
     customMin,
     customMax,
     progressFilter,
+    preferenceFilter,
     sortBy,
   ]);
 
@@ -137,7 +144,8 @@ export const ExplorePage: React.FC = () => {
     searchQuery !== '' ||
     selectedCategory !== 'all' ||
     amountFilter !== 'all' ||
-    progressFilter !== 'all';
+    progressFilter !== 'all' ||
+    preferenceFilter !== 'all';
 
   return (
     <div className="space-y-6">
@@ -228,7 +236,7 @@ export const ExplorePage: React.FC = () => {
 
         {/* Advanced Filters */}
         {showFilters && (
-          <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
+          <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-3">
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-600">
                 Amount Requested
@@ -286,6 +294,26 @@ export const ExplorePage: React.FC = () => {
                 <option value="50_75">50–75% funded</option>
                 <option value="gt_75">Above 75% funded</option>
                 <option value="fulfilled">Fully funded</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-600">
+                Support Preference
+              </label>
+              <select
+                value={preferenceFilter}
+                onChange={(e) =>
+                  setPreferenceFilter(e.target.value as 'all' | SupportPreferenceType)
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+              >
+                <option value="all">All support preferences</option>
+                <option value="NONE">No return promised</option>
+                <option value="ORIGINAL_AMOUNT">Original amount commitment</option>
+                <option value="ORIGINAL_PLUS_ADDITIONAL">
+                  Original amount + additional
+                </option>
               </select>
             </div>
           </div>

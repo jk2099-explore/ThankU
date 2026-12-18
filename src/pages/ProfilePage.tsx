@@ -17,6 +17,8 @@ export const ProfilePage: React.FC = () => {
     state,
     totalGiven,
     totalReceived,
+    totalReturned,
+    totalReceivedBack,
     myRequests,
     updateProfile,
     resetDemoData,
@@ -122,6 +124,33 @@ export const ProfilePage: React.FC = () => {
           <p className="mt-1 text-xs text-slate-500">
             Across {myRequests.length}{' '}
             {myRequests.length === 1 ? 'request created' : 'requests created'}
+          </p>
+        </div>
+      </div>
+
+      {/* Separate Return Summaries */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4">
+          <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Total Returned
+          </div>
+          <div className="mt-1.5 text-xl font-bold text-slate-900">
+            {formatINR(totalReturned)}
+          </div>
+          <p className="mt-0.5 text-xs text-slate-500">
+            User-reported returns recorded on your requests
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-4">
+          <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Total Received Back
+          </div>
+          <div className="mt-1.5 text-xl font-bold text-slate-900">
+            {formatINR(totalReceivedBack)}
+          </div>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Reported returns received from requesters
           </p>
         </div>
       </div>

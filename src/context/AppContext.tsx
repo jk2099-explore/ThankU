@@ -6,14 +6,23 @@ import {
   Contribution,
   GroupInfo,
   PublicProfile,
+  ReturnPaymentMethod,
+  ReturnRecord,
+  ReturnTerms,
   SupportRequest,
   TimelineEvent,
   UserProfile,
 } from '../types';
 import { DEMO_USER, getInitialState } from '../data/mockData';
 import { generateReferenceNumber, getInitials } from '../utils/format';
+import {
+  calculateContributionAllocation,
+  createDefaultReturnTerms,
+  DISCLOSURE_VERSION,
+} from '../utils/returns';
 
-const STORAGE_KEY = 'thanku_state_v3';
+const STORAGE_KEY = 'thanku_state_v4';
+const LEGACY_KEYS = ['thanku_state_v3', 'thanku_state_v2'];
 
 interface CreateRequestInput {
   type: 'individual' | 'group';
@@ -24,13 +33,26 @@ interface CreateRequestInput {
   detailedStory?: string;
   city: string;
   isAnonymous: boolean;
+  returnTerms: Omit<ReturnTerms, 'id' | 'requestId' | 'termsVersion' | 'createdAt'>;
   groupInfo?: Omit<GroupInfo, 'representativeId' | 'representativeName'>;
+}
+
+interface RecordReturnInput {
+  requestId: string;
+  contributionId: string;
+  amount: number;
+  date: string;
+  paymentMethod: ReturnPaymentMethod;
+  referenceId?: string;
+  notes?: string;
 }
 
 interface AppContextValue {
   state: AppState;
   totalGiven: number;
   totalReceived: number;
+  totalReturned: number;
+  totalReceivedBack: number;
   myRequests: SupportRequest[];
   loginDemo: () => void;
   loginWithMobile: (mobile: string) => void;
@@ -45,9 +67,14 @@ interface AppContextValue {
   contributeToRequest: (
     requestId: string,
     amount: number,
-    isAnonymous: boolean
+    isAnonymous: boolean,
+    acknowledgedTerms: ReturnTerms
   ) => Contribution | null;
   createRequest: (input: CreateRequestInput) => SupportRequest;
+  recordReturn: (input: RecordReturnInput) => ReturnRecord | null;
+  confirmReturn: (returnId: string) => void;
+  disputeReturn: (returnId: string) => void;
+  addRequestUpdate: (requestId: string, message: string) => void;
   sendGratitude: (contributionId: string, message: string) => void;
   reportRequest: (requestId: string, reason: string) => void;
   updateProfile: (updates: Partial<UserProfile>) => void;
@@ -58,20 +85,79 @@ interface AppContextValue {
     userId: string,
     includePrivate: boolean
   ) => { gratitudeShown: number; gratitudeReceived: number };
+  getUserReturnMetrics: (
+    userId: string,
+    includePrivate: boolean
+  ) => { totalReturned: number; totalReceivedBack: number };
   getUserTimeline: (userId: string, includePrivate: boolean) => TimelineEvent[];
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+function migrateState(rawState: Partial<AppState>): AppState {
+  const base = getInitialState();
+  if (!rawState || !Array.isArray(rawState.requests) || !rawState.currentUser) {
+    return base;
+  }
+
+  const migratedRequests: SupportRequest[] = rawState.requests.map((req) => {
+    const terms: ReturnTerms = req.returnTerms ?? createDefaultReturnTerms(req.id);
+    const contributors: Contribution[] = (req.contributors ?? []).map((c) => {
+      if (c.allocatedPrincipal !== undefined) return c;
+      const alloc = calculateContributionAllocation(c.amount, terms, req.amountReceived);
+      return {
+        ...c,
+        acknowledgedTermsSnapshot: c.acknowledgedTermsSnapshot ?? { ...terms },
+        acknowledgementTimestamp: c.acknowledgementTimestamp ?? c.date,
+        disclosureVersion: c.disclosureVersion ?? DISCLOSURE_VERSION,
+        ...alloc,
+      };
+    });
+    return {
+      ...req,
+      returnTerms: terms,
+      contributors,
+    };
+  });
+
+  const migrateContrib = (c: Contribution): Contribution => {
+    if (c.allocatedPrincipal !== undefined) return c;
+    const req = migratedRequests.find((r) => r.id === c.requestId);
+    const terms = req?.returnTerms ?? createDefaultReturnTerms(c.requestId);
+    const alloc = calculateContributionAllocation(c.amount, terms, req?.amountReceived);
+    return {
+      ...c,
+      acknowledgedTermsSnapshot: c.acknowledgedTermsSnapshot ?? { ...terms },
+      acknowledgementTimestamp: c.acknowledgementTimestamp ?? c.date,
+      disclosureVersion: c.disclosureVersion ?? DISCLOSURE_VERSION,
+      ...alloc,
+    };
+  };
+
+  return {
+    isAuthenticated: Boolean(rawState.isAuthenticated),
+    currentUser: rawState.currentUser,
+    requests: migratedRequests,
+    contributionsMade: (rawState.contributionsMade ?? []).map(migrateContrib),
+    supportReceived: (rawState.supportReceived ?? []).map(migrateContrib),
+    returnRecords: Array.isArray(rawState.returnRecords) ? rawState.returnRecords : [],
+    assignmentMeta: rawState.assignmentMeta ?? base.assignmentMeta,
+  };
+}
+
 function loadState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return getInitialState();
-    const parsed = JSON.parse(raw) as AppState;
-    if (!parsed || !Array.isArray(parsed.requests) || !parsed.currentUser) {
-      return getInitialState();
+    if (raw) {
+      return migrateState(JSON.parse(raw) as Partial<AppState>);
     }
-    return parsed;
+    for (const legacyKey of LEGACY_KEYS) {
+      const legacyRaw = localStorage.getItem(legacyKey);
+      if (legacyRaw) {
+        return migrateState(JSON.parse(legacyRaw) as Partial<AppState>);
+      }
+    }
+    return getInitialState();
   } catch {
     return getInitialState();
   }
@@ -91,6 +177,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const totalGiven = state.contributionsMade.reduce((sum, c) => sum + c.amount, 0);
   const myRequests = state.requests.filter((r) => r.requesterId === state.currentUser.id);
   const totalReceived = myRequests.reduce((sum, r) => sum + r.amountReceived, 0);
+  const totalReturned = state.returnRecords
+    .filter((r) => r.requesterId === state.currentUser.id)
+    .reduce((sum, r) => sum + r.amount, 0);
+  const totalReceivedBack = state.returnRecords
+    .filter((r) => r.contributorId === state.currentUser.id)
+    .reduce((sum, r) => sum + r.amount, 0);
 
   const loginDemo = () => {
     setState((prev) => ({
@@ -150,10 +242,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const contributeToRequest = (
     requestId: string,
     amount: number,
-    isAnonymous: boolean
+    isAnonymous: boolean,
+    acknowledgedTerms: ReturnTerms
   ): Contribution | null => {
     const target = state.requests.find((r) => r.id === requestId);
     if (!target || amount < 1) return null;
+
+    const nowIso = new Date().toISOString();
+    const alloc = calculateContributionAllocation(
+      Math.floor(amount),
+      acknowledgedTerms,
+      target.amountReceived + Math.floor(amount)
+    );
 
     const newContribution: Contribution = {
       id: `contrib-${Date.now()}`,
@@ -163,17 +263,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       contributorName: state.currentUser.displayName,
       contributorInitials: state.currentUser.initials,
       isAnonymous,
-      amount,
+      amount: Math.floor(amount),
       referenceNumber: generateReferenceNumber(),
-      date: new Date().toISOString(),
+      date: nowIso,
       status: 'Completed',
       gratitudeSent: false,
+      acknowledgedTermsSnapshot: { ...acknowledgedTerms },
+      acknowledgementTimestamp: nowIso,
+      disclosureVersion: DISCLOSURE_VERSION,
+      ...alloc,
     };
 
     setState((prev) => {
       const updatedRequests = prev.requests.map((req) => {
         if (req.id !== requestId) return req;
-        const nextReceived = req.amountReceived + amount;
+        const nextReceived = req.amountReceived + Math.floor(amount);
         return {
           ...req,
           amountReceived: nextReceived,
@@ -200,8 +304,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const createRequest = (input: CreateRequestInput): SupportRequest => {
     const { currentUser } = state;
+    const reqId = `req-${Date.now()}`;
+    const nowIso = new Date().toISOString();
+
+    const terms: ReturnTerms = {
+      id: `terms-${reqId}`,
+      requestId: reqId,
+      termsVersion: 1,
+      createdAt: nowIso,
+      ...input.returnTerms,
+    };
+
     const newReq: SupportRequest = {
-      id: `req-${Date.now()}`,
+      id: reqId,
       title: input.title.trim(),
       category: input.category,
       shortDescription: input.shortDescription.trim(),
@@ -209,7 +324,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       amountRequired: input.amountRequired,
       amountReceived: 0,
       contributorCount: 0,
-      datePublished: new Date().toISOString(),
+      datePublished: nowIso,
       status: 'Active',
       city: input.city.trim() || currentUser.city,
       type: input.type,
@@ -220,6 +335,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       requesterInitials: currentUser.initials,
       requesterCity: currentUser.city,
       requesterPreviousRequests: myRequests.length,
+      returnTerms: terms,
       groupInfo:
         input.type === 'group' && input.groupInfo
           ? {
@@ -231,6 +347,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
           : undefined,
       contributors: [],
+      updates: [],
     };
 
     setState((prev) => ({
@@ -239,6 +356,80 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
 
     return newReq;
+  };
+
+  const recordReturn = (input: RecordReturnInput): ReturnRecord | null => {
+    const req = state.requests.find((r) => r.id === input.requestId);
+    if (!req || input.amount < 1) return null;
+    const contrib = req.contributors.find((c) => c.id === input.contributionId);
+    if (!contrib) return null;
+
+    const record: ReturnRecord = {
+      id: `ret-${Date.now()}`,
+      requestId: req.id,
+      requestTitle: req.title,
+      contributionId: contrib.id,
+      requesterId: req.requesterId,
+      requesterName: req.requesterName,
+      requesterIsAnonymous: req.isAnonymous,
+      contributorId: contrib.contributorId,
+      contributorName: contrib.contributorName,
+      contributorIsAnonymous: contrib.isAnonymous,
+      amount: Math.round(input.amount),
+      date: input.date || new Date().toISOString(),
+      paymentMethod: input.paymentMethod,
+      referenceId: input.referenceId?.trim() || `RET-2026-${Math.floor(100000 + Math.random() * 900000)}`,
+      reportedStatus: 'Reported by requester',
+      confirmationStatus: 'Pending confirmation',
+      notes: input.notes?.trim() || undefined,
+    };
+
+    setState((prev) => ({
+      ...prev,
+      returnRecords: [record, ...prev.returnRecords],
+    }));
+
+    return record;
+  };
+
+  const confirmReturn = (returnId: string) => {
+    setState((prev) => ({
+      ...prev,
+      returnRecords: prev.returnRecords.map((r) =>
+        r.id === returnId ? { ...r, confirmationStatus: 'Confirmed by contributor' } : r
+      ),
+    }));
+  };
+
+  const disputeReturn = (returnId: string) => {
+    setState((prev) => ({
+      ...prev,
+      returnRecords: prev.returnRecords.map((r) =>
+        r.id === returnId ? { ...r, confirmationStatus: 'Disputed' } : r
+      ),
+    }));
+  };
+
+  const addRequestUpdate = (requestId: string, message: string) => {
+    if (!message.trim()) return;
+    setState((prev) => ({
+      ...prev,
+      requests: prev.requests.map((req) =>
+        req.id === requestId
+          ? {
+              ...req,
+              updates: [
+                {
+                  id: `upd-${Date.now()}`,
+                  date: new Date().toISOString(),
+                  message: message.trim(),
+                },
+                ...(req.updates ?? []),
+              ],
+            }
+          : req
+      ),
+    }));
   };
 
   const sendGratitude = (contributionId: string, message: string) => {
@@ -343,10 +534,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { gratitudeShown, gratitudeReceived };
   };
 
+  const getUserReturnMetrics = (userId: string, includePrivate: boolean) => {
+    const returned = state.returnRecords
+      .filter((r) => r.requesterId === userId && (includePrivate || !r.requesterIsAnonymous))
+      .reduce((sum, r) => sum + r.amount, 0);
+    const receivedBack = state.returnRecords
+      .filter((r) => r.contributorId === userId && (includePrivate || !r.contributorIsAnonymous))
+      .reduce((sum, r) => sum + r.amount, 0);
+    return { totalReturned: returned, totalReceivedBack: receivedBack };
+  };
+
   const getUserTimeline = (userId: string, includePrivate: boolean): TimelineEvent[] => {
     const events: TimelineEvent[] = [];
 
-    // Requests created by user
     state.requests.forEach((req) => {
       if (req.requesterId === userId && (includePrivate || !req.isAnonymous)) {
         events.push({
@@ -362,7 +562,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     });
 
-    // Contributions made by user (deduplicated)
     const seenContribIds = new Set<string>();
 
     if (userId === state.currentUser.id && includePrivate) {
@@ -408,6 +607,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
     }
 
+    // Returns recorded by user
+    state.returnRecords.forEach((ret) => {
+      if (ret.requesterId === userId && (includePrivate || !ret.requesterIsAnonymous)) {
+        events.push({
+          id: `tl-ret-${ret.id}`,
+          type: 'return_recorded',
+          date: ret.date,
+          requestId: ret.requestId,
+          requestTitle: ret.requestTitle,
+          recipientName: ret.contributorIsAnonymous ? 'Anonymous contributor' : ret.contributorName,
+          amount: ret.amount,
+          isAnonymous: ret.requesterIsAnonymous,
+        });
+      }
+      if (
+        ret.contributorId === userId &&
+        ret.confirmationStatus === 'Confirmed by contributor' &&
+        (includePrivate || !ret.contributorIsAnonymous)
+      ) {
+        events.push({
+          id: `tl-ret-ack-${ret.id}`,
+          type: 'return_acknowledged',
+          date: ret.date,
+          requestId: ret.requestId,
+          requestTitle: ret.requestTitle,
+          actorName: ret.requesterIsAnonymous ? 'Anonymous requester' : ret.requesterName,
+          amount: ret.amount,
+          isAnonymous: ret.contributorIsAnonymous,
+        });
+      }
+    });
+
     return events.sort((a, b) => b.date.localeCompare(a.date));
   };
 
@@ -450,7 +681,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
     }
 
-    // Fallback: public contributor who hasn't created a public request
     for (const req of state.requests) {
       const publicContrib = req.contributors.find(
         (c) => c.contributorId === userId && !c.isAnonymous
@@ -479,6 +709,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         state,
         totalGiven,
         totalReceived,
+        totalReturned,
+        totalReceivedBack,
         myRequests,
         loginDemo,
         loginWithMobile,
@@ -486,6 +718,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         logout,
         contributeToRequest,
         createRequest,
+        recordReturn,
+        confirmReturn,
+        disputeReturn,
+        addRequestUpdate,
         sendGratitude,
         reportRequest,
         updateProfile,
@@ -493,6 +729,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         resetDemoData,
         getPublicProfile,
         getUserMetrics,
+        getUserReturnMetrics,
         getUserTimeline,
       }}
     >

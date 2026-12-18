@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Calendar, EyeOff, Users, ArrowRight } from 'lucide-react';
 import { SupportRequest } from '../types';
 import { formatDate, formatINR, getProgressPercent } from '../utils/format';
+import { getReturnPreferenceLabel } from '../utils/returns';
 
 interface RequestCardProps {
   request: SupportRequest;
@@ -40,7 +41,7 @@ export const RequestCard: React.FC<RequestCardProps> = ({ request }) => {
           {request.title}
         </h3>
 
-        <div className="mb-4 flex items-center gap-2 text-xs text-slate-500">
+        <div className="mb-3 flex items-center gap-2 text-xs text-slate-500">
           {request.isAnonymous ? (
             <span className="inline-flex items-center gap-1 text-slate-600">
               <EyeOff className="h-3.5 w-3.5" />
@@ -54,6 +55,10 @@ export const RequestCard: React.FC<RequestCardProps> = ({ request }) => {
             <Calendar className="h-3.5 w-3.5" />
             {formatDate(request.datePublished)}
           </span>
+        </div>
+
+        <div className="mb-4 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium text-slate-600">
+          {getReturnPreferenceLabel(request.returnTerms)}
         </div>
       </div>
 

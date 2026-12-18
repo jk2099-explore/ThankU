@@ -3,6 +3,7 @@ import { CheckCircle2, Eye, EyeOff, ShieldCheck, X } from 'lucide-react';
 import { Contribution, SupportRequest } from '../types';
 import { useApp } from '../context/AppContext';
 import { formatDate, formatINR, getProgressPercent } from '../utils/format';
+import { calculateContributionAllocation } from '../utils/returns';
 
 interface ContributeModalProps {
   request: SupportRequest;
@@ -18,22 +19,40 @@ export const ContributeModal: React.FC<ContributeModalProps> = ({ request, onClo
   const [isAnonymous, setIsAnonymous] = useState<boolean>(
     state.currentUser.defaultAnonymity === 'anonymous'
   );
+  const [acknowledged, setAcknowledged] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
   const [receipt, setReceipt] = useState<Contribution | null>(null);
 
   const contributionAmount =
     selectedPreset === 'custom' ? Number(customAmount) || 0 : selectedPreset;
+  const validAmount = contributionAmount >= 1 ? Math.floor(contributionAmount) : 0;
 
-  const updatedReceived = request.amountReceived + (contributionAmount >= 1 ? contributionAmount : 0);
+  const updatedReceived = request.amountReceived + validAmount;
   const updatedProgress = getProgressPercent(updatedReceived, request.amountRequired);
+  const terms = request.returnTerms;
+
+  const allocation = calculateContributionAllocation(
+    validAmount,
+    terms,
+    request.amountReceived + validAmount
+  );
 
   const handleConfirm = () => {
     if (!Number.isFinite(contributionAmount) || contributionAmount < 1) {
       setError('Please enter a contribution amount of at least ₹1.');
       return;
     }
+    if (!acknowledged) {
+      setError('Please review and tick the acknowledgement checkbox before proceeding.');
+      return;
+    }
     setError('');
-    const result = contributeToRequest(request.id, Math.floor(contributionAmount), isAnonymous);
+    const result = contributeToRequest(
+      request.id,
+      Math.floor(contributionAmount),
+      isAnonymous,
+      terms
+    );
     if (result) {
       setReceipt(result);
     }
@@ -69,7 +88,8 @@ export const ContributeModal: React.FC<ContributeModalProps> = ({ request, onClo
                 Simulated voluntary contribution recorded
               </p>
               <p className="mt-2 text-xs text-slate-600">
-                Reference: <span className="font-mono font-semibold">{receipt.referenceNumber}</span>
+                Reference:{' '}
+                <span className="font-mono font-semibold">{receipt.referenceNumber}</span>
               </p>
             </div>
 
@@ -85,13 +105,23 @@ export const ContributeModal: React.FC<ContributeModalProps> = ({ request, onClo
                 <span className="font-medium text-slate-900">{formatDate(receipt.date)}</span>
               </div>
               <div className="flex justify-between">
+                <span className="text-slate-500">Return preference snapshot</span>
+                <span className="font-medium text-slate-900">
+                  {terms.preferenceType === 'NONE'
+                    ? 'No return promised'
+                    : terms.preferenceType === 'ORIGINAL_AMOUNT'
+                    ? `Original (${formatINR(receipt.allocatedTotalProposedReturn)})`
+                    : `Proposed total: ${formatINR(receipt.allocatedTotalProposedReturn)}`}
+                </span>
+              </div>
+              <div className="flex justify-between">
                 <span className="text-slate-500">Status</span>
                 <span className="font-medium text-emerald-700">{receipt.status}</span>
               </div>
             </div>
 
             <p className="text-center text-xs text-slate-500">
-              This prototype simulates voluntary contributions. No real money was transferred.
+              Prototype demonstration only. No real money is transferred through this application.
             </p>
 
             <button
@@ -103,6 +133,53 @@ export const ContributeModal: React.FC<ContributeModalProps> = ({ request, onClo
           </div>
         ) : (
           <div className="space-y-5">
+            {/* Requester's Support Preference Disclosure */}
+            {terms.preferenceType === 'NONE' ? (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  NO RETURN PROMISED
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  The requester has not committed to returning the amount received. By contributing, you understand that you may not receive any money back.
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-2">
+                <div className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                  REQUESTER&apos;S PERSONAL RETURN COMMITMENT
+                </div>
+                <p className="text-xs leading-relaxed text-slate-700">
+                  {terms.preferenceType === 'ORIGINAL_AMOUNT'
+                    ? 'The requester has personally committed to returning the amount received according to the stated schedule. ThankU does not guarantee that this commitment will be fulfilled.'
+                    : 'The requester has personally committed to the proposed return arrangement. This is an unsecured arrangement. ThankU does not guarantee repayment, insure your contribution, underwrite the arrangement or guarantee any financial return. You may receive the money back, or you may not.'}
+                </p>
+                <div className="grid grid-cols-2 gap-2 border-t border-amber-200/80 pt-2 text-xs">
+                  <div>
+                    <span className="text-slate-500">Schedule:</span>{' '}
+                    <span className="font-semibold text-slate-900">
+                      {terms.returnMethod === 'ONE_TIME'
+                        ? 'One-time'
+                        : `${terms.installmentFrequency ?? 'Custom'} instalments`}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">Payment:</span>{' '}
+                    <span className="font-semibold text-slate-900">
+                      {terms.paymentMethod ?? 'To be mutually decided'}
+                    </span>
+                  </div>
+                  {terms.proposedCompletionDate && (
+                    <div className="col-span-2">
+                      <span className="text-slate-500">Target completion:</span>{' '}
+                      <span className="font-semibold text-slate-900">
+                        {formatDate(terms.proposedCompletionDate)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Amount Selection */}
             <div>
               <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -160,7 +237,6 @@ export const ContributeModal: React.FC<ContributeModalProps> = ({ request, onClo
                   </div>
                 )}
               </div>
-              {error && <p className="mt-1.5 text-xs font-medium text-red-600">{error}</p>}
             </div>
 
             {/* Anonymity Selection */}
@@ -181,7 +257,7 @@ export const ContributeModal: React.FC<ContributeModalProps> = ({ request, onClo
                   <Eye className="h-4 w-4 shrink-0 text-slate-700" />
                   <div>
                     <div className="text-xs font-semibold text-slate-900">
-                      Show my name & profile
+                      Show my name &amp; profile
                     </div>
                     <div className="text-[11px] text-slate-500">
                       Listed as {state.currentUser.displayName}
@@ -214,23 +290,33 @@ export const ContributeModal: React.FC<ContributeModalProps> = ({ request, onClo
             {/* Summary Preview */}
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
               <div className="flex justify-between">
-                <span className="text-slate-500">Amount requested</span>
-                <span className="font-medium text-slate-900">
-                  {formatINR(request.amountRequired)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Current amount received</span>
-                <span className="font-medium text-slate-900">
-                  {formatINR(request.amountReceived)}
-                </span>
-              </div>
-              <div className="flex justify-between">
                 <span className="text-slate-500">Your contribution</span>
                 <span className="font-semibold text-emerald-700">
-                  +{formatINR(contributionAmount >= 1 ? Math.floor(contributionAmount) : 0)}
+                  {formatINR(validAmount)}
                 </span>
               </div>
+              {terms.preferenceType === 'ORIGINAL_PLUS_ADDITIONAL' && (
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-500">
+                    Additional return proposed (
+                    {terms.additionalReturnType === 'PERCENTAGE'
+                      ? `${terms.additionalReturnValue}%`
+                      : formatINR(terms.additionalReturnValue)}
+                    )
+                  </span>
+                  <span className="font-medium text-slate-900">
+                    +{formatINR(allocation.allocatedAdditionalReturn)}
+                  </span>
+                </div>
+              )}
+              {terms.preferenceType !== 'NONE' && (
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-500">Your total proposed return</span>
+                  <span className="font-semibold text-slate-900">
+                    {formatINR(allocation.allocatedTotalProposedReturn)}
+                  </span>
+                </div>
+              )}
               <div className="border-t border-slate-200 pt-2">
                 <div className="mb-1 flex justify-between text-xs">
                   <span className="font-medium text-slate-600">Updated funding progress</span>
@@ -245,18 +331,42 @@ export const ContributeModal: React.FC<ContributeModalProps> = ({ request, onClo
               </div>
             </div>
 
-            {/* Mandatory Voluntary Notice */}
-            <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-              <p>
-                This is a voluntary contribution. It is not a loan. There is no repayment, interest or financial obligation.
-              </p>
+            {/* Mandatory Acknowledgement Checkbox */}
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs text-slate-700">
+              <input
+                type="checkbox"
+                checked={acknowledged}
+                onChange={(e) => {
+                  setAcknowledged(e.target.checked);
+                  setError('');
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-slate-900"
+              />
+              <span className="leading-relaxed">
+                {terms.preferenceType === 'NONE'
+                  ? 'I understand that the requester has made no promise to return this contribution, that this is a voluntary contribution, and that ThankU does not guarantee any return.'
+                  : "I have reviewed the requester's proposed return terms. I understand that this is an unsecured arrangement, that the requester is personally committing to the stated terms, and that ThankU does not guarantee repayment or recovery of my contribution."}
+              </span>
+            </label>
+
+            {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+
+            <div className="flex items-start gap-2 text-[11px] text-slate-500">
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <span>
+                Prototype demonstration only. No real money is transferred.
+              </span>
             </div>
 
             <button
               type="button"
               onClick={handleConfirm}
-              className="w-full rounded-xl bg-emerald-600 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+              disabled={!acknowledged}
+              className={`w-full rounded-xl py-3 text-sm font-semibold text-white transition-colors ${
+                acknowledged
+                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                  : 'cursor-not-allowed bg-slate-300'
+              }`}
             >
               CONFIRM CONTRIBUTION
             </button>

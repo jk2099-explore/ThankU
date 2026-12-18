@@ -14,7 +14,7 @@ export const DisclosureBanner: React.FC<DisclosureBannerProps> = ({ compact = fa
     >
       <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
       <p className="leading-relaxed">
-        This prototype simulates voluntary contributions. No real money is transferred. Contributions are not loans and do not create repayment obligations.
+        Prototype demonstration only. No real money is transferred through this application. Return information is user-reported and has not been independently verified.
       </p>
     </div>
   );

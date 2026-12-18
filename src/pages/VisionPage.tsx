@@ -508,7 +508,7 @@ export const VisionPage: React.FC = () => {
               A Belief Is Only Meaningful When We Act on It.
             </h2>
             <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
-              ThankU is our attempt to turn this belief into something practical. The platform does not decide whose dream is more deserving—people decide for themselves which requests they want to support and how much they are comfortable contributing.
+              ThankU is our attempt to turn this belief into something practical. Whether a requester prefers unconditional support or chooses to make a personal return commitment, the platform does not decide whose dream is more deserving—people decide for themselves which requests they want to support and how much they are comfortable contributing.
             </p>
 
             <div className="grid gap-2.5 pt-2 sm:grid-cols-2">
@@ -517,8 +517,8 @@ export const VisionPage: React.FC = () => {
                 'Anyone can voluntarily contribute',
                 'Requests cover needs, opportunities, or aspirations',
                 'Contribute publicly or anonymously',
-                'Individual or group requests supported',
-                'No repayments and no financial returns',
+                'Unconditional support or personal return commitments',
+                'Unsecured arrangements—ThankU does not guarantee returns',
               ].map((point) => (
                 <div key={point} className="flex items-center gap-2 text-sm text-slate-700">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />

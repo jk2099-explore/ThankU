@@ -35,12 +35,12 @@ const HOW_IT_WORKS = [
 ];
 
 const PRINCIPLES = [
-  'No loans & no interest',
-  'No repayment obligations',
-  'No financial returns',
-  'Voluntary participation (from ₹1)',
+  'No repayment promise required',
+  'Optional personal return commitments',
+  'Voluntary additional returns allowed',
+  'All contributions are unsecured',
   'Public or anonymous privacy',
-  'No judgement on need or aspiration',
+  'ThankU does not guarantee returns',
 ];
 
 export const LandingPage: React.FC = () => {
@@ -97,10 +97,10 @@ export const LandingPage: React.FC = () => {
 
             <div className="space-y-3">
               <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-                Give freely. Live fully.
+                People helping people. Support without boundaries.
               </h1>
               <p className="max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">
-                ThankU connects people seeking financial support with people willing to contribute voluntarily—without debt, interest, or repayment obligations.
+                ThankU connects people seeking financial support with people willing to contribute voluntarily. Whether you need support for an essential expense, an opportunity or a personal aspiration, you can ask the community for help. Receive support without making a return commitment, or personally commit to returning the amount received, with or without an additional amount. Give freely. Live fully.
               </p>
             </div>
 
@@ -108,28 +108,28 @@ export const LandingPage: React.FC = () => {
               <div className="rounded-2xl border border-slate-200 bg-white p-4">
                 <ShieldCheck className="mb-2 h-5 w-5 text-emerald-600" />
                 <div className="text-sm font-semibold text-slate-900">
-                  Ask for support without judgement
+                  No repayment promise required
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
-                  Necessities, opportunities, or aspirations—with optional anonymity.
+                  Seek support for necessities, opportunities, or aspirations—with optional anonymity.
                 </p>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-4">
                 <HeartHandshake className="mb-2 h-5 w-5 text-emerald-600" />
                 <div className="text-sm font-semibold text-slate-900">
-                  Contribute any amount voluntarily
+                  Flexible personal commitments
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
-                  Start from ₹1. Every contribution is freely given.
+                  Requesters may choose no return commitment, returning the original amount, or proposing an additional return.
                 </p>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-4">
                 <Users className="mb-2 h-5 w-5 text-emerald-600" />
                 <div className="text-sm font-semibold text-slate-900">
-                  Give and receive without obligations
+                  Unsecured &amp; voluntary
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
-                  No repayment, no interest, and no financial returns.
+                  Contributors review terms upfront. ThankU facilitates records and does not guarantee any return.
                 </p>
               </div>
             </div>
@@ -245,7 +245,7 @@ export const LandingPage: React.FC = () => {
               Community-powered voluntary support
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-              ThankU is an alternative social fintech platform where anyone can create an individual or group support request, and anyone can contribute voluntarily from ₹1 upward. Participants can be both requesters and contributors, with full privacy controls and zero repayment obligations.
+              ThankU is an alternative social fintech platform where anyone can create an individual or group support request, and anyone can contribute voluntarily from ₹1 upward. Requesters can receive support without making a return commitment, or personally commit to returning the amount received—with or without an additional amount—while ThankU acts transparently as a facilitator, not a guarantor.
             </p>
           </div>
         </section>

@@ -3,25 +3,48 @@ import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
+  CheckCircle2,
   EyeOff,
   Flag,
   Heart,
   MapPin,
+  MessageSquarePlus,
+  RefreshCw,
   Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatDate, formatINR, getProgressPercent } from '../utils/format';
+import { Contribution } from '../types';
+import { formatDate, formatDateTime, formatINR, getProgressPercent } from '../utils/format';
+import {
+  calculateProposedReturn,
+  getReconciledAllocations,
+  getRequestReturnStatus,
+  getReturnPreferenceLabel,
+} from '../utils/returns';
 import { ContributeModal } from '../components/ContributeModal';
 import { ReportModal } from '../components/ReportModal';
+import { RecordReturnModal } from '../components/RecordReturnModal';
 import { DisclosureBanner } from '../components/DisclosureBanner';
 
 export const RequestDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { state, getUserMetrics, sendGratitude } = useApp();
+  const {
+    state,
+    getUserMetrics,
+    sendGratitude,
+    confirmReturn,
+    disputeReturn,
+    addRequestUpdate,
+  } = useApp();
 
   const request = state.requests.find((r) => r.id === id);
   const [showContribute, setShowContribute] = useState(false);
   const [showReport, setShowReport] = useState(false);
+  const [returnTargetContrib, setReturnTargetContrib] = useState<Contribution | undefined>(
+    undefined
+  );
+  const [showRecordReturn, setShowRecordReturn] = useState(false);
+  const [updateText, setUpdateText] = useState('');
 
   if (!request) {
     return (
@@ -43,6 +66,21 @@ export const RequestDetailPage: React.FC = () => {
   const requesterMetrics = !request.isAnonymous
     ? getUserMetrics(request.requesterId, false)
     : null;
+
+  const terms = request.returnTerms;
+  const proposedReturn = calculateProposedReturn(request.amountReceived, terms);
+  const allocations = getReconciledAllocations(request.contributors, terms);
+  const requestReturns = state.returnRecords.filter((r) => r.requestId === request.id);
+  const totalReturnedSoFar = requestReturns.reduce((s, r) => s + r.amount, 0);
+  const remainingProposedReturn = Math.max(0, proposedReturn.total - totalReturnedSoFar);
+  const returnStatus = getRequestReturnStatus(request, state.returnRecords);
+
+  const handlePostUpdate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!updateText.trim()) return;
+    addRequestUpdate(request.id, updateText);
+    setUpdateText('');
+  };
 
   return (
     <div className="space-y-6">
@@ -109,6 +147,114 @@ export const RequestDetailPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Support Preference & Return Terms */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-slate-900">
+                Support Preference &amp; Return Terms
+              </h2>
+              {terms.preferenceType !== 'NONE' && (
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                  {returnStatus}
+                </span>
+              )}
+            </div>
+
+            <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="text-sm font-semibold text-slate-900">
+                {getReturnPreferenceLabel(terms)}
+              </div>
+              {terms.preferenceType === 'NONE' ? (
+                <p className="mt-1 text-xs text-slate-600">
+                  No return commitment. The requester has not promised to return the amount received.
+                </p>
+              ) : (
+                <div className="mt-3 space-y-2 text-xs">
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <div>
+                      <span className="text-slate-500">Actual amount received:</span>{' '}
+                      <span className="font-semibold text-slate-900">
+                        {formatINR(proposedReturn.principal)}
+                      </span>
+                    </div>
+                    {terms.preferenceType === 'ORIGINAL_PLUS_ADDITIONAL' && (
+                      <div>
+                        <span className="text-slate-500">Additional return proposed:</span>{' '}
+                        <span className="font-semibold text-slate-900">
+                          {formatINR(proposedReturn.additional)}
+                        </span>
+                      </div>
+                    )}
+                    <div>
+                      <span className="text-slate-500">Total proposed return:</span>{' '}
+                      <span className="font-bold text-slate-900">
+                        {formatINR(proposedReturn.total)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Returned so far (reported):</span>{' '}
+                      <span className="font-semibold text-emerald-700">
+                        {formatINR(totalReturnedSoFar)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Remaining proposed return:</span>{' '}
+                      <span className="font-semibold text-slate-900">
+                        {formatINR(remainingProposedReturn)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Schedule:</span>{' '}
+                      <span className="font-medium text-slate-900">
+                        {terms.returnMethod === 'ONE_TIME'
+                          ? 'One-time return'
+                          : `${terms.installmentFrequency ?? 'Custom'} instalments`}
+                      </span>
+                    </div>
+                    {terms.proposedCompletionDate && (
+                      <div>
+                        <span className="text-slate-500">Target completion:</span>{' '}
+                        <span className="font-medium text-slate-900">
+                          {formatDate(terms.proposedCompletionDate)}
+                        </span>
+                      </div>
+                    )}
+                    <div>
+                      <span className="text-slate-500">Payment method:</span>{' '}
+                      <span className="font-medium text-slate-900">
+                        {terms.paymentMethod ?? 'To be mutually decided'}
+                      </span>
+                    </div>
+                  </div>
+                  {terms.notes && (
+                    <p className="border-t border-slate-200 pt-2 text-slate-600">
+                      Note: {terms.notes}
+                    </p>
+                  )}
+                  <p className="border-t border-slate-200 pt-2 text-[11px] text-slate-500">
+                    This is an unsecured personal commitment. ThankU does not guarantee repayment, insure contributions, or enforce collections.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {isOwner && terms.preferenceType !== 'NONE' && request.contributors.length > 0 && (
+              <div className="mt-4 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReturnTargetContrib(undefined);
+                    setShowRecordReturn(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Record Return
+                </button>
+              </div>
+            )}
+          </div>
+
           {/* Group Request Info */}
           {request.type === 'group' && request.groupInfo && (
             <div className="rounded-2xl border border-slate-200 bg-white p-6">
@@ -164,6 +310,43 @@ export const RequestDetailPage: React.FC = () => {
             </div>
           )}
 
+          {/* Requester Updates */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 className="mb-3 text-base font-semibold text-slate-900">
+              Updates from Requester
+            </h2>
+            {isOwner && (
+              <form onSubmit={handlePostUpdate} className="mb-4 flex gap-2">
+                <input
+                  type="text"
+                  value={updateText}
+                  onChange={(e) => setUpdateText(e.target.value)}
+                  placeholder="Share an update with contributors..."
+                  className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                >
+                  <MessageSquarePlus className="h-3.5 w-3.5" />
+                  Post
+                </button>
+              </form>
+            )}
+            {!request.updates || request.updates.length === 0 ? (
+              <p className="text-xs text-slate-500">No updates posted yet.</p>
+            ) : (
+              <div className="space-y-2.5">
+                {request.updates.map((u) => (
+                  <div key={u.id} className="rounded-xl bg-slate-50 p-3 text-xs">
+                    <div className="font-medium text-slate-500">{formatDateTime(u.date)}</div>
+                    <p className="mt-1 text-slate-800">{u.message}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           {/* Contributors List */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6">
             <div className="mb-4 flex items-center justify-between">
@@ -180,63 +363,133 @@ export const RequestDetailPage: React.FC = () => {
               </p>
             ) : (
               <div className="divide-y divide-slate-100">
-                {request.contributors.map((c) => (
-                  <div
-                    key={c.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700">
-                        {c.isAnonymous ? (
-                          <EyeOff className="h-4 w-4 text-slate-500" />
-                        ) : (
-                          c.contributorInitials
-                        )}
-                      </div>
-                      <div>
-                        {c.isAnonymous ? (
-                          <div className="text-sm font-medium text-slate-900">
-                            Anonymous contributor
+                {request.contributors.map((c) => {
+                  const alloc = allocations.get(c.id);
+                  return (
+                    <div
+                      key={c.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700">
+                          {c.isAnonymous ? (
+                            <EyeOff className="h-4 w-4 text-slate-500" />
+                          ) : (
+                            c.contributorInitials
+                          )}
+                        </div>
+                        <div>
+                          {c.isAnonymous ? (
+                            <div className="text-sm font-medium text-slate-900">
+                              Anonymous contributor
+                            </div>
+                          ) : (
+                            <Link
+                              to={`/users/${c.contributorId}`}
+                              className="text-sm font-medium text-slate-900 hover:underline"
+                            >
+                              {c.contributorName}
+                            </Link>
+                          )}
+                          <div className="text-xs text-slate-500">
+                            {formatDate(c.date)}
+                            {terms.preferenceType !== 'NONE' && alloc && (
+                              <span> · Proposed return: {formatINR(alloc.total)}</span>
+                            )}
                           </div>
-                        ) : (
-                          <Link
-                            to={`/users/${c.contributorId}`}
-                            className="text-sm font-medium text-slate-900 hover:underline"
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-sm font-semibold text-emerald-700">
+                          {formatINR(c.amount)}
+                        </span>
+                        {isOwner && terms.preferenceType !== 'NONE' && (
+                          <button
+                            onClick={() => {
+                              setReturnTargetContrib(c);
+                              setShowRecordReturn(true);
+                            }}
+                            className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                           >
-                            {c.contributorName}
-                          </Link>
+                            Record Return
+                          </button>
                         )}
-                        <div className="text-xs text-slate-500">{formatDate(c.date)}</div>
+                        {isOwner && !c.gratitudeSent && (
+                          <button
+                            onClick={() =>
+                              sendGratitude(c.id, 'Thank you for your support.')
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          >
+                            <Heart className="h-3.5 w-3.5 text-emerald-600" />
+                            Send Gratitude
+                          </button>
+                        )}
+                        {c.gratitudeSent && (
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                            <Heart className="h-3.5 w-3.5 fill-emerald-600 text-emerald-600" />
+                            Gratitude sent
+                          </span>
+                        )}
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm font-semibold text-emerald-700">
-                        {formatINR(c.amount)}
-                      </span>
-                      {isOwner && !c.gratitudeSent && (
-                        <button
-                          onClick={() =>
-                            sendGratitude(c.id, 'Thank you for your support.')
-                          }
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                        >
-                          <Heart className="h-3.5 w-3.5 text-emerald-600" />
-                          Send Gratitude
-                        </button>
-                      )}
-                      {c.gratitudeSent && (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-                          <Heart className="h-3.5 w-3.5 fill-emerald-600 text-emerald-600" />
-                          Gratitude sent
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
+
+          {/* Reported Returns for this Request */}
+          {requestReturns.length > 0 && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+              <h2 className="mb-3 text-base font-semibold text-slate-900">
+                Reported Return Updates
+              </h2>
+              <div className="divide-y divide-slate-100">
+                {requestReturns.map((ret) => {
+                  const isRecipientContributor =
+                    ret.contributorId === state.currentUser.id;
+                  return (
+                    <div
+                      key={ret.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
+                    >
+                      <div>
+                        <div className="font-semibold text-slate-900">
+                          {formatINR(ret.amount)} · {ret.paymentMethod}
+                        </div>
+                        <div className="text-slate-500">
+                          {formatDateTime(ret.date)} · {ret.reportedStatus} ·{' '}
+                          <span className="font-medium text-slate-700">
+                            {ret.confirmationStatus}
+                          </span>
+                        </div>
+                      </div>
+                      {isRecipientContributor &&
+                        ret.confirmationStatus === 'Pending confirmation' && (
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => confirmReturn(ret.id)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 font-semibold text-white hover:bg-emerald-700"
+                            >
+                              <CheckCircle2 className="h-3 w-3" />
+                              Confirm
+                            </button>
+                            <button
+                              onClick={() => disputeReturn(ret.id)}
+                              className="rounded-lg border border-slate-300 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              Dispute
+                            </button>
+                          </div>
+                        )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right Column: Funding Progress + Requester + Actions */}
@@ -370,6 +623,14 @@ export const RequestDetailPage: React.FC = () => {
           requestId={request.id}
           requestTitle={request.title}
           onClose={() => setShowReport(false)}
+        />
+      )}
+
+      {showRecordReturn && (
+        <RecordReturnModal
+          request={request}
+          contribution={returnTargetContrib}
+          onClose={() => setShowRecordReturn(false)}
         />
       )}
     </div>
